@@ -24,6 +24,7 @@
         VERSION: '2.1.1',
         MAX_STORAGE_SIZE: 4 * 1024 * 1024, // 4MB limit (localStorage is ~5MB)
         THROTTLE_DELAY: 1000, // Minimum 1 second between URL captures
+        DEV_CONSOLE_LOGGING: false, // Set to true to enable dev console logging (default: off)
         
         // Sensitive parameters to filter out
         SENSITIVE_PARAMS: [
@@ -38,6 +39,16 @@
     // ============================================
     // UTILITY FUNCTIONS
     // ============================================
+
+    /**
+     * Development console logging utility
+     * Only logs to console when DEV_CONSOLE_LOGGING is enabled
+     */
+    function devLog(...args) {
+        if (CONFIG.DEV_CONSOLE_LOGGING) {
+            console.log(...args);
+        }
+    }
 
     /**
      * Extract TLD from domain
@@ -141,9 +152,9 @@
          */
         loadData() {
             try {
-                console.log(`[URL Tracker] Loading data from key: ${this.storageKey}`);
+                devLog(`[URL Tracker] Loading data from key: ${this.storageKey}`);
                 const stored = GM_getValue(this.storageKey, '{}');
-                console.log(`[URL Tracker] Raw stored data: ${stored.substring(0, 200)}...`);
+                devLog(`[URL Tracker] Raw stored data: ${stored.substring(0, 200)}...`);
                 
                 const fallbackData = { data: {}, meta: { created: getCurrentTimestamp(), version: CONFIG.VERSION } };
                 let parsed = safeJSONParse(stored, fallbackData);
@@ -162,8 +173,8 @@
                     parsed.meta = { created: getCurrentTimestamp(), version: CONFIG.VERSION };
                 }
                 
-                console.log(`[URL Tracker] Parsed data structure:`, Object.keys(parsed));
-                console.log(`[URL Tracker] Data object keys:`, Object.keys(parsed.data || {}));
+                devLog(`[URL Tracker] Parsed data structure:`, Object.keys(parsed));
+                devLog(`[URL Tracker] Data object keys:`, Object.keys(parsed.data || {}));
                 
                 return parsed;
             } catch (error) {
@@ -177,8 +188,8 @@
          */
         saveData(data) {
             try {
-                console.log('[URL Tracker] Attempting to save data...');
-                console.log('[URL Tracker] Data to save:', {
+                devLog('[URL Tracker] Attempting to save data...');
+                devLog('[URL Tracker] Data to save:', {
                     dataKeys: Object.keys(data.data || {}),
                     metaKeys: Object.keys(data.meta || {}),
                     dataSize: JSON.stringify(data).length
@@ -191,17 +202,17 @@
                 }
                 
                 const jsonData = JSON.stringify(data);
-                console.log(`[URL Tracker] JSON data length: ${jsonData.length}`);
+                devLog(`[URL Tracker] JSON data length: ${jsonData.length}`);
                 
                 GM_setValue(this.storageKey, jsonData);
-                console.log('[URL Tracker] GM_setValue completed');
+                devLog('[URL Tracker] GM_setValue completed');
                 
                 // Verify save worked
                 const verification = GM_getValue(this.storageKey, '{}');
-                console.log(`[URL Tracker] Verification read length: ${verification.length}`);
+                devLog(`[URL Tracker] Verification read length: ${verification.length}`);
                 
                 if (verification === jsonData) {
-                    console.log('[URL Tracker] Data saved and verified successfully');
+                    devLog('[URL Tracker] Data saved and verified successfully');
                     return true;
                 } else {
                     console.error('[URL Tracker] Save verification failed - data mismatch');
@@ -221,15 +232,15 @@
             // Throttling check
             const now = Date.now();
             if (url === this.lastUrl && (now - this.lastCapture) < CONFIG.THROTTLE_DELAY) {
-                console.log(`[URL Tracker] Throttled: ${url} (${now - this.lastCapture}ms ago)`);
+                devLog(`[URL Tracker] Throttled: ${url} (${now - this.lastCapture}ms ago)`);
                 return false;
             }
 
             try {
-                console.log(`[URL Tracker] Processing URL: ${url}`);
+                devLog(`[URL Tracker] Processing URL: ${url}`);
                 
                 const cleanUrl = cleanSensitiveParams(url);
-                console.log(`[URL Tracker] Cleaned URL: ${cleanUrl}`);
+                devLog(`[URL Tracker] Cleaned URL: ${cleanUrl}`);
                 
                 const urlObj = new URL(cleanUrl);
                 const data = this.loadData();
@@ -245,7 +256,7 @@
                 const baseDomain = extractBaseDomain(urlObj.hostname);
                 const fullPath = urlObj.pathname + urlObj.search;
 
-                console.log(`[URL Tracker] URL components - TLD: ${tld}, Domain: ${baseDomain}, Path: ${fullPath}`);
+                devLog(`[URL Tracker] URL components - TLD: ${tld}, Domain: ${baseDomain}, Path: ${fullPath}`);
 
                 // Validate extracted components
                 if (!tld || !baseDomain) {
@@ -256,19 +267,19 @@
                 // Build hierarchy: TLD -> baseDomain -> hostname -> path
                 if (!data.data[tld]) {
                     data.data[tld] = {};
-                    console.log(`[URL Tracker] Created new TLD: ${tld}`);
+                    devLog(`[URL Tracker] Created new TLD: ${tld}`);
                 }
                 if (!data.data[tld][baseDomain]) {
                     data.data[tld][baseDomain] = {};
-                    console.log(`[URL Tracker] Created new domain: ${baseDomain}`);
+                    devLog(`[URL Tracker] Created new domain: ${baseDomain}`);
                 }
                 if (!data.data[tld][baseDomain][urlObj.hostname]) {
                     data.data[tld][baseDomain][urlObj.hostname] = {};
-                    console.log(`[URL Tracker] Created new hostname: ${urlObj.hostname}`);
+                    devLog(`[URL Tracker] Created new hostname: ${urlObj.hostname}`);
                 }
                 if (!data.data[tld][baseDomain][urlObj.hostname][fullPath]) {
                     data.data[tld][baseDomain][urlObj.hostname][fullPath] = { visits: [] };
-                    console.log(`[URL Tracker] Created new path: ${fullPath}`);
+                    devLog(`[URL Tracker] Created new path: ${fullPath}`);
                 }
 
                 // Add visit
@@ -278,7 +289,7 @@
                 };
 
                 data.data[tld][baseDomain][urlObj.hostname][fullPath].visits.push(visit);
-                console.log(`[URL Tracker] Added visit: ${visit.timestamp}`);
+                devLog(`[URL Tracker] Added visit: ${visit.timestamp}`);
 
                 // Update metadata
                 data.meta.lastUpdated = getCurrentTimestamp();
@@ -288,7 +299,7 @@
                 if (saveResult) {
                     this.lastUrl = url;
                     this.lastCapture = now;
-                    console.log(`[URL Tracker] URL tracked successfully: ${baseDomain}${fullPath}`);
+                    devLog(`[URL Tracker] URL tracked successfully: ${baseDomain}${fullPath}`);
                     return true;
                 } else {
                     console.error('[URL Tracker] Failed to save data');
@@ -353,7 +364,7 @@
             }
 
             cleanVisits(data.data);
-            console.log('[URL Tracker] Cleaned old data (older than 1 week)');
+            devLog('[URL Tracker] Cleaned old data (older than 1 week)');
         }
 
         /**
@@ -381,7 +392,7 @@
          */
         clearData() {
             GM_deleteValue(this.storageKey);
-            console.log('[URL Tracker] All data cleared');
+            devLog('[URL Tracker] All data cleared');
         }
     }
 
@@ -1213,15 +1224,15 @@
          * Initialize the tracker
          */
         init() {
-            console.log(`[URL Tracker] URL Tracker v${CONFIG.VERSION} initialized`);
-            console.log(`[URL Tracker] Current URL: ${window.location.href}`);
+            devLog(`[URL Tracker] URL Tracker v${CONFIG.VERSION} initialized`);
+            devLog(`[URL Tracker] Current URL: ${window.location.href}`);
             
             // Set up URL tracking first
             this.setupURLTracking();
             
             // Track initial page load with delay to ensure DOM is ready
             setTimeout(() => {
-                console.log('[URL Tracker] Initial URL tracking...');
+                devLog('[URL Tracker] Initial URL tracking...');
                 this.trackCurrentURL();
             }, 500);
             
@@ -1231,11 +1242,11 @@
             // Set up browser storage access instructions
             this.logStorageInstructions();
             
-            console.log('[URL Tracker] Tracking enabled');
+            devLog('[URL Tracker] Tracking enabled');
             
             // Test storage immediately
             const testStats = this.storage.getStats();
-            console.log('[URL Tracker] Current stats:', testStats);
+            devLog('[URL Tracker] Current stats:', testStats);
         }
 
         /**
@@ -1244,32 +1255,32 @@
         trackCurrentURL() {
             try {
                 if (!this.isEnabled) {
-                    console.log('[URL Tracker] Tracking disabled, skipping');
+                    devLog('[URL Tracker] Tracking disabled, skipping');
                     return false;
                 }
                 
                 if (!window.location.href) {
-                    console.log('[URL Tracker] No URL available, skipping');
+                    devLog('[URL Tracker] No URL available, skipping');
                     return false;
                 }
                 
-                console.log(`[URL Tracker] Attempting to track: ${window.location.href}`);
+                devLog(`[URL Tracker] Attempting to track: ${window.location.href}`);
                 const result = this.storage.addURL(window.location.href, document.title);
                 
                 if (result) {
-                    console.log(`[URL Tracker] Successfully tracked: ${window.location.href}`);
+                    devLog(`[URL Tracker] Successfully tracked: ${window.location.href}`);
                     
                     // Log updated stats
                     const stats = this.storage.getStats();
-                    console.log(`[URL Tracker] Updated stats - URLs: ${stats.urlCount}, Visits: ${stats.visitCount}`);
+                    devLog(`[URL Tracker] Updated stats - URLs: ${stats.urlCount}, Visits: ${stats.visitCount}`);
                     
                     // Update control panel if it's visible
                     if (this.controlPanel && this.controlPanel.isVisible) {
-                        console.log('[URL Tracker] Updating control panel with new stats');
+                        devLog('[URL Tracker] Updating control panel with new stats');
                         this.controlPanel.updatePanelContent();
                     }
                 } else {
-                    console.log(`[URL Tracker] Tracking skipped (throttled or duplicate): ${window.location.href}`);
+                    devLog(`[URL Tracker] Tracking skipped (throttled or duplicate): ${window.location.href}`);
                 }
                 
                 return result;
@@ -1286,20 +1297,20 @@
             // Track when tab becomes visible/focused
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
-                    console.log('[URL Tracker] Tab focused, tracking current URL');
+                    devLog('[URL Tracker] Tab focused, tracking current URL');
                     setTimeout(() => this.trackCurrentURL(), 100);
                 }
             });
 
             // Track window focus events
             window.addEventListener('focus', () => {
-                console.log('[URL Tracker] Window focused, tracking current URL');
+                devLog('[URL Tracker] Window focused, tracking current URL');
                 setTimeout(() => this.trackCurrentURL(), 100);
             });
 
             // Track popstate events (back/forward buttons)
             window.addEventListener('popstate', () => {
-                console.log('[URL Tracker] Popstate event detected');
+                devLog('[URL Tracker] Popstate event detected');
                 setTimeout(() => this.trackCurrentURL(), 100);
             });
 
@@ -1310,33 +1321,33 @@
 
             history.pushState = function() {
                 originalPushState.apply(history, arguments);
-                console.log('[URL Tracker] PushState event detected');
+                devLog('[URL Tracker] PushState event detected');
                 setTimeout(() => self.trackCurrentURL(), 100);
             };
 
             history.replaceState = function() {
                 originalReplaceState.apply(history, arguments);
-                console.log('[URL Tracker] ReplaceState event detected');
+                devLog('[URL Tracker] ReplaceState event detected');
                 setTimeout(() => self.trackCurrentURL(), 100);
             };
 
             // Track hash changes
             window.addEventListener('hashchange', () => {
-                console.log('[URL Tracker] Hash change detected');
+                devLog('[URL Tracker] Hash change detected');
                 setTimeout(() => this.trackCurrentURL(), 100);
             });
 
             // Track DOMContentLoaded for late script loading
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', () => {
-                    console.log('[URL Tracker] DOM loaded, tracking current URL');
+                    devLog('[URL Tracker] DOM loaded, tracking current URL');
                     setTimeout(() => this.trackCurrentURL(), 100);
                 });
             }
 
             // Track page load events
             window.addEventListener('load', () => {
-                console.log('[URL Tracker] Page load event, tracking current URL');
+                devLog('[URL Tracker] Page load event, tracking current URL');
                 setTimeout(() => this.trackCurrentURL(), 100);
             });
         }
@@ -1359,7 +1370,7 @@
          */
         logStorageInstructions() {
             const stats = this.storage.getStats();
-            console.log(`
+            devLog(`
 🔍 URL TRACKER - BROWSER STORAGE ACCESS GUIDE
 
 Your browsing data is stored locally in your browser. Here's how to access it:
@@ -1400,14 +1411,14 @@ Last Updated: ${stats.lastUpdated}
          * Manual URL tracking trigger (for testing)
          */
         forceTrackCurrentURL() {
-            console.log('[URL Tracker] Force tracking current URL...');
+            devLog('[URL Tracker] Force tracking current URL...');
             const oldStats = this.storage.getStats();
             const result = this.trackCurrentURL();
             const newStats = this.storage.getStats();
             
-            console.log('[URL Tracker] Before:', oldStats);
-            console.log('[URL Tracker] After:', newStats);
-            console.log('[URL Tracker] Result:', result ? 'SUCCESS' : 'FAILED/THROTTLED');
+            devLog('[URL Tracker] Before:', oldStats);
+            devLog('[URL Tracker] After:', newStats);
+            devLog('[URL Tracker] Result:', result ? 'SUCCESS' : 'FAILED/THROTTLED');
             
             return result;
         }
@@ -1416,25 +1427,25 @@ Last Updated: ${stats.lastUpdated}
          * Test GM storage functions
          */
         testStorage() {
-            console.log('[URL Tracker] Testing GM storage functions...');
+            devLog('[URL Tracker] Testing GM storage functions...');
             
             try {
                 // Test basic GM functions
                 const testKey = 'urlTrackerTest';
                 const testData = { test: 'data', timestamp: Date.now() };
                 
-                console.log('[URL Tracker] Testing GM_setValue...');
+                devLog('[URL Tracker] Testing GM_setValue...');
                 GM_setValue(testKey, JSON.stringify(testData));
                 
-                console.log('[URL Tracker] Testing GM_getValue...');
+                devLog('[URL Tracker] Testing GM_getValue...');
                 const retrieved = GM_getValue(testKey, '{}');
                 const parsed = JSON.parse(retrieved);
                 
-                console.log('[URL Tracker] Test data saved:', testData);
-                console.log('[URL Tracker] Test data retrieved:', parsed);
+                devLog('[URL Tracker] Test data saved:', testData);
+                devLog('[URL Tracker] Test data retrieved:', parsed);
                 
                 if (JSON.stringify(testData) === JSON.stringify(parsed)) {
-                    console.log('[URL Tracker] ✅ GM storage functions working correctly');
+                    devLog('[URL Tracker] ✅ GM storage functions working correctly');
                 } else {
                     console.error('[URL Tracker] ❌ GM storage functions not working properly');
                 }
@@ -1443,9 +1454,9 @@ Last Updated: ${stats.lastUpdated}
                 GM_deleteValue(testKey);
                 
                 // Test actual tracker storage
-                console.log('[URL Tracker] Testing actual tracker storage...');
+                devLog('[URL Tracker] Testing actual tracker storage...');
                 const currentData = this.storage.loadData();
-                console.log('[URL Tracker] Current tracker data:', currentData);
+                devLog('[URL Tracker] Current tracker data:', currentData);
                 
                 return true;
             } catch (error) {
@@ -1482,12 +1493,12 @@ Last Updated: ${stats.lastUpdated}
             window.getTrackerStats = () => window.urlTracker.storage.getStats();
             window.testTrackerStorage = () => window.urlTracker.testStorage();
             
-            console.log('[URL Tracker] Global variable "urlTracker" is now available');
-            console.log('[URL Tracker] Quick commands:');
-            console.log('[URL Tracker] • urlTracker.storage.getStats() - Get statistics');
-            console.log('[URL Tracker] • trackURL() - Force track current page');
-            console.log('[URL Tracker] • getTrackerStats() - Quick stats check');
-            console.log('[URL Tracker] • testTrackerStorage() - Test storage functions');
+            devLog('[URL Tracker] Global variable "urlTracker" is now available');
+            devLog('[URL Tracker] Quick commands:');
+            devLog('[URL Tracker] • urlTracker.storage.getStats() - Get statistics');
+            devLog('[URL Tracker] • trackURL() - Force track current page');
+            devLog('[URL Tracker] • getTrackerStats() - Quick stats check');
+            devLog('[URL Tracker] • testTrackerStorage() - Test storage functions');
         } catch (error) {
             console.error('[URL Tracker] Initialization failed:', error);
         }
