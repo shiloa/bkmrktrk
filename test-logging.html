@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Tracker Logging Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .console-output {
+            background: #1e1e1e;
+            color: #ffffff;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-line;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .status {
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .status.on {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status.off {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 URL Tracker Dev Console Logging Test</h1>
+    
+    <div class="test-section">
+        <h2>Current Logging Status</h2>
+        <div id="status" class="status off">DEV_CONSOLE_LOGGING: false (No logging to console)</div>
+        
+        <h3>Toggle Logging</h3>
+        <button onclick="toggleLogging(true)">Enable Logging</button>
+        <button onclick="toggleLogging(false)">Disable Logging</button>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Dev Logging</h2>
+        <p>Click the buttons below to test the logging functionality. Check your browser's console (F12) to see the output.</p>
+        <button onclick="testDevLog()">Test devLog() Function</button>
+        <button onclick="testConsoleWarn()">Test console.warn() (Always Shows)</button>
+        <button onclick="testConsoleError()">Test console.error() (Always Shows)</button>
+        <button onclick="clearConsole()">Clear Console</button>
+    </div>
+
+    <div class="test-section">
+        <h2>Simulated Console Output</h2>
+        <div id="console-output" class="console-output">Open browser console (F12) to see actual output.
+Click "Test devLog()" with logging enabled/disabled to see the difference.</div>
+    </div>
+
+    <div class="test-section">
+        <h2>Instructions</h2>
+        <ol>
+            <li>Open your browser's console (Press F12, then go to Console tab)</li>
+            <li>Click "Disable Logging" and then "Test devLog()" - you should see no devLog output</li>
+            <li>Click "Enable Logging" and then "Test devLog()" - you should see the devLog output</li>
+            <li>Notice that console.warn() and console.error() always show regardless of the setting</li>
+        </ol>
+    </div>
+
+    <script>
+        // Simulate the URL Tracker CONFIG and devLog functionality
+        let CONFIG = {
+            DEV_CONSOLE_LOGGING: false
+        };
+
+        function devLog(...args) {
+            if (CONFIG.DEV_CONSOLE_LOGGING) {
+                console.log(...args);
+            }
+        }
+
+        function toggleLogging(enabled) {
+            CONFIG.DEV_CONSOLE_LOGGING = enabled;
+            updateStatus();
+            
+            const action = enabled ? 'ENABLED' : 'DISABLED';
+            console.log(`%c[TEST] Dev console logging ${action}`, 'color: #007bff; font-weight: bold;');
+            
+            addToConsoleOutput(`[TEST] Dev console logging ${action}`);
+        }
+
+        function updateStatus() {
+            const statusEl = document.getElementById('status');
+            if (CONFIG.DEV_CONSOLE_LOGGING) {
+                statusEl.textContent = 'DEV_CONSOLE_LOGGING: true (Logging enabled)';
+                statusEl.className = 'status on';
+            } else {
+                statusEl.textContent = 'DEV_CONSOLE_LOGGING: false (Logging disabled)';
+                statusEl.className = 'status off';
+            }
+        }
+
+        function testDevLog() {
+            const message = '[URL Tracker] This is a test devLog message';
+            devLog(message);
+            
+            if (CONFIG.DEV_CONSOLE_LOGGING) {
+                addToConsoleOutput(`✅ devLog: ${message}`);
+            } else {
+                addToConsoleOutput(`❌ devLog: (suppressed - logging disabled)`);
+            }
+        }
+
+        function testConsoleWarn() {
+            const message = '[URL Tracker] This is a test warning message';
+            console.warn(message);
+            addToConsoleOutput(`⚠️ console.warn: ${message}`);
+        }
+
+        function testConsoleError() {
+            const message = '[URL Tracker] This is a test error message';
+            console.error(message);
+            addToConsoleOutput(`🚨 console.error: ${message}`);
+        }
+
+        function clearConsole() {
+            console.clear();
+            document.getElementById('console-output').textContent = 'Console cleared.';
+        }
+
+        function addToConsoleOutput(message) {
+            const output = document.getElementById('console-output');
+            const timestamp = new Date().toLocaleTimeString();
+            output.textContent += `\n[${timestamp}] ${message}`;
+            output.scrollTop = output.scrollHeight;
+        }
+
+        // Initialize
+        updateStatus();
+        console.log('%c🔍 URL Tracker Logging Test Loaded', 'color: #28a745; font-weight: bold; font-size: 16px;');
+        console.log('%cInstructions:', 'font-weight: bold;');
+        console.log('1. Toggle logging on/off using the buttons');
+        console.log('2. Test devLog() with different settings');
+        console.log('3. Notice that warn/error always show');
+        
+        addToConsoleOutput('Test page loaded. Try the buttons above!');
+    </script>
+</body>
+</html>
